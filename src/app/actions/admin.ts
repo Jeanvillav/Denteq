@@ -2,100 +2,85 @@
 
 import { createClient } from "@supabase/supabase-js";
 import { revalidatePath } from "next/cache";
-
-import nodemailer from "nodemailer";
-import { getNoSaleEmail1, getNoShowEmail1, BookingData } from "@/lib/emailTemplates";
 import { checkAuth } from "./auth";
 
-const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
-const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY!;
-const supabase = createClient(supabaseUrl, supabaseServiceKey);
+export type BookingStatus = "pending" | "confirmed" | "cancelled";
+const ALLOWED_STATUSES: BookingStatus[] = ["pending", "confirmed", "cancelled"];
+const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-const transporter = nodemailer.createTransport({
-  service: "gmail",
-  auth: {
-    user: process.env.GMAIL_USER,
-    pass: process.env.GMAIL_APP_PASSWORD,
-  },
-});
+export type Booking = {
+  id: string;
+  first_name: string;
+  last_name: string;
+  email: string;
+  phone: string;
+  city: string | null;
+  main_street: string | null;
+  cross_street: string | null;
+  house_number: string | null;
+  business_hours: string | null;
+  pickup_date: string | null;
+  question: string | null;
+  status: string;
+  created_at: string;
+};
 
-export async function getAllBookings() {
-  const isAuth = await checkAuth();
-  if (!isAuth) return { success: false, error: "Unauthorized" };
+function getSupabase() {
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!supabaseUrl || !supabaseServiceKey) {
+    throw new Error("Faltan las credenciales de Supabase en el servidor.");
+  }
+  return createClient(supabaseUrl, supabaseServiceKey);
+}
+
+export async function getAllBookings(): Promise<
+  { success: true; bookings: Booking[] } | { success: false; error: string }
+> {
+  if (!(await checkAuth())) return { success: false, error: "No autorizado" };
 
   try {
-    const { data, error } = await supabase
+    const { data, error } = await getSupabase()
       .from("bookings")
-      .select("*")
-      .order("meeting_time", { ascending: false });
+      .select(
+        "id, first_name, last_name, email, phone, city, main_street, cross_street, house_number, business_hours, pickup_date, question, status, created_at"
+      )
+      .order("created_at", { ascending: false });
 
     if (error) {
       console.error("Fetch Error:", error);
-      return { success: false, error: error.message };
+      return { success: false, error: "No se pudieron cargar las solicitudes." };
     }
 
-    return { success: true, bookings: data };
-  } catch (err: any) {
-    return { success: false, error: err.message };
+    return { success: true, bookings: (data ?? []) as Booking[] };
+  } catch (err) {
+    console.error("getAllBookings error:", err);
+    return { success: false, error: "No se pudieron cargar las solicitudes." };
   }
 }
 
-export async function markBookingStatus(id: string, newStatus: 'no-show' | 'no-sale') {
-  const isAuth = await checkAuth();
-  if (!isAuth) return { success: false, error: "Unauthorized" };
+export async function updateBookingStatus(id: string, newStatus: BookingStatus) {
+  if (!(await checkAuth())) return { success: false, error: "No autorizado" };
+
+  if (typeof id !== "string" || !UUID_REGEX.test(id) || !ALLOWED_STATUSES.includes(newStatus)) {
+    return { success: false, error: "Datos no válidos" };
+  }
 
   try {
-    const { data: booking, error: fetchError } = await supabase
+    const { error } = await getSupabase()
       .from("bookings")
-      .select("*")
-      .eq("id", id)
-      .single();
-      
-    if (fetchError || !booking) {
-      return { success: false, error: "Booking not found" };
-    }
-
-    const updateData: any = { 
-      status: newStatus,
-      last_email_sent_at: new Date().toISOString()
-    };
-    
-    let emailData = null;
-
-    if (newStatus === 'no-show') {
-      updateData.no_show_step = 1;
-      updateData.no_sale_step = 0;
-      updateData.cancelled_step = 0;
-      emailData = getNoShowEmail1(booking as BookingData);
-    } else if (newStatus === 'no-sale') {
-      updateData.no_sale_step = 1;
-      updateData.no_show_step = 0;
-      updateData.cancelled_step = 0;
-      emailData = getNoSaleEmail1(booking as BookingData);
-    }
-
-    const { error } = await supabase
-      .from("bookings")
-      .update(updateData)
+      .update({ status: newStatus })
       .eq("id", id);
 
     if (error) {
       console.error("Update Error:", error);
-      return { success: false, error: error.message };
+      return { success: false, error: "No se pudo actualizar el estado." };
     }
 
-    if (emailData) {
-      await transporter.sendMail({
-        from: `"Intra-Systems" <${process.env.GMAIL_USER}>`,
-        to: booking.email,
-        subject: emailData.subject,
-        html: emailData.html,
-      });
-    }
-    
     revalidatePath("/admin");
     return { success: true };
-  } catch (err: any) {
-    return { success: false, error: err.message };
+  } catch (err) {
+    console.error("updateBookingStatus error:", err);
+    return { success: false, error: "No se pudo actualizar el estado." };
   }
 }
