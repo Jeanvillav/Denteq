@@ -1,6 +1,7 @@
 "use client";
 
 import { motion } from "framer-motion";
+import Link from "next/link";
 
 export default function LetterSection() {
   return (
@@ -14,13 +15,13 @@ export default function LetterSection() {
           className="flex justify-center mb-10"
         >
           <motion.div whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }} className="w-full md:w-auto">
-            <a
+            <Link
               href="/#booking"
               className="btn-primary w-full block text-center text-lg md:text-xl font-extrabold py-5 px-6 md:px-12 shadow-[0_15px_30px_rgba(255,224,0,0.3)] uppercase"
               aria-label="Solicitar Recolección"
             >
               🚚 SOLICITAR RECOLECCIÓN GRATUITA
-            </a>
+            </Link>
           </motion.div>
         </motion.div>
 
@@ -54,13 +55,13 @@ export default function LetterSection() {
           className="flex justify-center mt-8"
         >
           <motion.div whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }} className="w-full md:w-auto">
-            <a
+            <Link
               href="/#booking"
               className="btn-primary w-full block text-center text-lg md:text-xl font-extrabold py-5 px-6 md:px-12 shadow-[0_15px_30px_rgba(255,224,0,0.3)] uppercase"
               aria-label="Ir al formulario de solicitud de recolección"
             >
               🚚 SOLICITAR RECOLECCIÓN GRATUITA
-            </a>
+            </Link>
           </motion.div>
         </motion.div>
 

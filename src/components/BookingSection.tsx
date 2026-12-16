@@ -1,40 +1,60 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useSyncExternalStore } from "react";
 import Image from "next/image";
 import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import * as z from "zod";
 import PhoneInput from "react-phone-number-input";
 import "react-phone-number-input/style.css";
-import imageCompression from "browser-image-compression";
 import { submitBooking } from "@/app/actions/booking";
+import { pickupFormSchema, type PickupFormData } from "@/lib/bookingSchema";
 
-// Form Validation Schema
-const pickupSchema = z.object({
-  firstName: z.string().min(2, "El nombre es requerido"),
-  lastName: z.string().min(2, "El apellido es requerido"),
-  email: z.string().email("Por favor ingresa un correo válido"),
-  phone: z.string().min(10, "Por favor ingresa un teléfono válido"),
-  city: z.string().min(2, "La ciudad es requerida"),
-  mainStreet: z.string().min(2, "La calle principal es requerida"),
-  crossStreet: z.string().min(2, "La calle transversal es requerida"),
-  houseNumber: z.string().min(1, "El número de casa/consultorio es requerido"),
-  reference: z.string().min(2, "Por favor incluye una referencia"),
-  openTime: z.string().min(1, "Apertura requerida"),
-  closeTime: z.string().min(1, "Cierre requerido"),
-  pickupDate: z.string().min(2, "Por favor selecciona un día de recolección"),
-  question: z.string().min(2, "Por favor detalla el problema o las piezas"),
-  botField: z.string().optional(),
-  termsAccepted: z.literal(true, {
-    message: "Debes aceptar los términos y condiciones",
-  }),
-});
+// Devuelve false en el servidor y true en el navegador, sin setState en un efecto.
+const subscribeNoop = () => () => {};
+function useIsClient() {
+  return useSyncExternalStore(subscribeNoop, () => true, () => false);
+}
 
-type PickupFormData = z.infer<typeof pickupSchema>;
+// Comprime la imagen con canvas y devuelve un data URL JPEG.
+function compressImage(file: File, maxSize = 1024, quality = 0.6): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error("Error al cargar el archivo."));
+    reader.onload = (e) => {
+      const img = new window.Image();
+      img.onerror = () => reject(new Error("Error al leer el formato de la imagen. Intenta con otra."));
+      img.onload = () => {
+        try {
+          let { width, height } = img;
+          if (width > height && width > maxSize) {
+            height = Math.round(height * (maxSize / width));
+            width = maxSize;
+          } else if (height >= width && height > maxSize) {
+            width = Math.round(width * (maxSize / height));
+            height = maxSize;
+          }
+          const canvas = document.createElement("canvas");
+          canvas.width = width;
+          canvas.height = height;
+          const ctx = canvas.getContext("2d");
+          if (!ctx) {
+            reject(new Error("No pudimos procesar la imagen en este dispositivo."));
+            return;
+          }
+          ctx.drawImage(img, 0, 0, width, height);
+          resolve(canvas.toDataURL("image/jpeg", quality));
+        } catch {
+          reject(new Error("No pudimos procesar la imagen (formato no compatible o archivo corrupto)."));
+        }
+      };
+      img.src = e.target?.result as string;
+    };
+    reader.readAsDataURL(file);
+  });
+}
 
 export default function BookingSection() {
-  const [isMounted, setIsMounted] = useState(false);
+  const isMounted = useIsClient();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitMessage, setSubmitMessage] = useState<{type: "success" | "error", text: string} | null>(null);
   const [compressedImage, setCompressedImage] = useState<string | null>(null);
@@ -48,76 +68,20 @@ export default function BookingSection() {
     if (!file) return;
 
     setIsCompressing(true);
-    
     try {
-      // Usar compresión nativa con HTML5 Canvas (más compatible con Android/Samsung)
-      const reader = new FileReader();
-      reader.readAsDataURL(file);
-      
-      reader.onload = (e) => {
-        const img = new window.Image();
-        img.src = e.target?.result as string;
-        
-        img.onload = () => {
-          const canvas = document.createElement('canvas');
-          const MAX_SIZE = 1024;
-          let width = img.width;
-          let height = img.height;
-
-          // Calcular la nueva resolución manteniendo la proporción
-          if (width > height) {
-            if (width > MAX_SIZE) {
-              height *= MAX_SIZE / width;
-              width = MAX_SIZE;
-            }
-          } else {
-            if (height > MAX_SIZE) {
-              width *= MAX_SIZE / height;
-              height = MAX_SIZE;
-            }
-          }
-
-          canvas.width = width;
-          canvas.height = height;
-          
-          const ctx = canvas.getContext('2d');
-          if (ctx) {
-            ctx.drawImage(img, 0, 0, width, height);
-            // Comprimir a JPEG con 60% de calidad
-            const dataUrl = canvas.toDataURL('image/jpeg', 0.6);
-            setCompressedImage(dataUrl);
-          } else {
-            throw new Error("No se pudo iniciar el canvas");
-          }
-          setIsCompressing(false);
-        };
-        
-        img.onerror = () => {
-          setImageError("Error al leer el formato de la imagen. Intenta con otra.");
-          setIsCompressing(false);
-        };
-      };
-      
-      reader.onerror = () => {
-        setImageError("Error al cargar el archivo.");
-        setIsCompressing(false);
-      };
-      
+      setCompressedImage(await compressImage(file));
     } catch (error) {
-      console.error("Error compressing image natively:", error);
-      setImageError("No pudimos procesar la imagen (formato no compatible o archivo corrupto).");
+      console.error("Error compressing image:", error);
+      setImageError(error instanceof Error ? error.message : "No pudimos procesar la imagen.");
+    } finally {
       setIsCompressing(false);
     }
   };
 
   const { register, handleSubmit, control, formState: { errors } } = useForm<PickupFormData>({
-    resolver: zodResolver(pickupSchema),
+    resolver: zodResolver(pickupFormSchema),
     mode: "all",
   });
-
-  useEffect(() => {
-    setIsMounted(true);
-  }, []);
 
   const onSubmit = async (data: PickupFormData) => {
     setIsSubmitting(true);
@@ -129,8 +93,13 @@ export default function BookingSection() {
       image: compressedImage
     };
     
-    console.log("Sending payload:", payload);
-    const result = await submitBooking(payload);
+    let result: { success: boolean; error?: string };
+    try {
+      result = await submitBooking(payload);
+    } catch (error) {
+      console.error("Error submitting booking:", error);
+      result = { success: false };
+    }
     setIsSubmitting(false);
 
     if (result.success) {

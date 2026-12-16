@@ -55,6 +55,11 @@ If you are an AI reading this, here is how you should approach this codebase:
 3. **Timezones:** All times are strictly handled in **Ecuador Time (America/Guayaquil, GMT-5)**. Do not convert to UTC for display purposes unless explicitly requested.
 
 ## 🚀 Getting Started Locally
-1. Clone the repo and run `npm install`.
-2. Ensure you have the `.env.local` populated with Supabase keys, Gmail credentials, and Zoom Server-to-Server OAuth credentials.
+1. Clone the repo and run `npm install` (Node.js 20 or newer).
+2. Create `.env.local` with:
+   - `NEXT_PUBLIC_SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`
+   - `GMAIL_USER`, `GMAIL_APP_PASSWORD`
+   - `ADMIN_PASSWORD` (required to log in to `/admin`; there is no default)
+   - `ADMIN_SESSION_SECRET` (recommended: long random string used to sign the admin session; falls back to `ADMIN_PASSWORD`)
+   - `CRON_SECRET` (protects `/api/cron/keepalive`)
 3. Run `npm run dev`.

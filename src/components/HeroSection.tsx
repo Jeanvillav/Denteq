@@ -1,6 +1,7 @@
 "use client";
 
 import { motion } from "framer-motion";
+import Link from "next/link";
 
 export default function HeroSection() {
   return (
@@ -67,13 +68,13 @@ export default function HeroSection() {
             visible: { opacity: 1, y: 0, transition: { type: "spring", stiffness: 120 } }
           }}
         >
-          <a
+          <Link
             href="/#booking"
             className="btn-primary text-lg md:text-xl w-full block text-center px-8 py-5 hover:scale-105 transition-transform duration-300 font-extrabold shadow-[0_15px_30px_rgba(255,224,0,0.3)]"
             aria-label="Ir al formulario de recolección gratuita"
           >
             🚚 SOLICITAR RECOLECCIÓN GRATUITA
-          </a>
+          </Link>
           <p className="mt-3 text-white text-xs tracking-wide">Sin costo · Sin compromiso · Te llamamos en menos de 24h</p>
         </motion.div>
       </motion.div>

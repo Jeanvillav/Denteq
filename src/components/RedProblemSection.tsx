@@ -3,6 +3,7 @@
 import { motion } from "framer-motion";
 import useEmblaCarousel from "embla-carousel-react";
 import AutoScroll from "embla-carousel-auto-scroll";
+import Link from "next/link";
 
 export default function RedProblemSection() {
   const problems = [
@@ -157,13 +158,13 @@ export default function RedProblemSection() {
             whileTap={{ scale: 0.95 }}
             className="flex justify-center"
           >
-            <a
+            <Link
               href="/#booking"
               className="btn-primary py-5 px-12 md:px-16 text-xl md:text-2xl"
               aria-label="Solicitar Recolección"
             >
               🚚 SOLICITAR RECOLECCIÓN GRATUITA
-            </a>
+            </Link>
           </motion.div>
 
           <div className="mt-14 flex flex-col gap-6 md:gap-8">
