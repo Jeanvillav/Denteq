@@ -24,21 +24,21 @@ export async function GET(request: Request) {
 
     // 3. Ping the database to keep it active
     // We do a simple limit(1) query to register database activity
-    const { data, error } = await supabase
+    const { error } = await supabase
       .from('bookings')
       .select('id')
       .limit(1);
 
     if (error) {
       console.error("Keepalive query failed:", error);
-      return NextResponse.json({ error: 'Database ping failed', details: error }, { status: 500 });
+      return NextResponse.json({ error: 'Database ping failed' }, { status: 500 });
     }
 
     console.log("Keepalive ping successful at", new Date().toISOString());
     return NextResponse.json({ success: true, message: 'Database is awake' });
 
-  } catch (error: any) {
+  } catch (error) {
     console.error("Keepalive error:", error);
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    return NextResponse.json({ error: 'Keepalive failed' }, { status: 500 });
   }
 }

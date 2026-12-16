@@ -11,12 +11,9 @@
   },
   "dependencies": {
     "@hookform/resolvers": "^5.4.2",
-    "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.116.0",
     "@vercel/analytics": "^2.0.1",
-    "browser-image-compression": "^2.0.2",
     "date-fns": "^4.4.0",
-    "date-fns-tz": "^3.2.0",
     "embla-carousel-auto-scroll": "^8.6.0",
     "embla-carousel-react": "^8.6.0",
     "framer-motion": "^13.4.6",
@@ -30,8 +27,6 @@
     "react-dom": "19.2.4",
     "react-hook-form": "^7.83.0",
     "react-phone-number-input": "^3.4.17",
-    "resend": "^6.18.0",
-    "z": "^1.0.9",
     "zod": "^4.4.3"
   },
   "devDependencies": {
@@ -44,14 +39,12 @@
     "@types/nodemailer": "^8.0.1",
     "@types/react": "^19",
     "@types/react-dom": "^19",
-    "dotenv": "^17.4.2",
     "eslint": "^9",
     "eslint-config-next": "16.5.2",
     "jest": "^30.4.2",
     "jest-environment-jsdom": "^30.4.1",
     "tailwindcss": "^4",
     "ts-jest": "^29.4.12",
-    "ts-node": "^10.9.2",
     "typescript": "^5"
   }
 }

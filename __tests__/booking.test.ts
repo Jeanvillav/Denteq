@@ -1,6 +1,4 @@
 import { submitBooking } from '../src/app/actions/booking';
-import { createClient } from '@supabase/supabase-js';
-import nodemailer from 'nodemailer';
 
 // Mock dependencies
 jest.mock('@supabase/supabase-js', () => {
@@ -62,15 +60,15 @@ describe('Denteq Courier Booking Logic (submitBooking)', () => {
     process.env = { ...mockEnv } as unknown as NodeJS.ProcessEnv;
     jest.clearAllMocks();
 
-    const { _singleMock } = require('@supabase/supabase-js');
+    const { _singleMock } = jest.requireMock('@supabase/supabase-js');
     _singleMock.mockResolvedValue({ data: { id: 'booking-123' }, error: null });
   });
 
   it('1. Successful Booking: inserts into DB and sends emails', async () => {
     const result = await submitBooking(validPayload);
 
-    const { _insertMock } = require('@supabase/supabase-js');
-    const { _sendMailMock } = require('nodemailer');
+    const { _insertMock } = jest.requireMock('@supabase/supabase-js');
+    const { _sendMailMock } = jest.requireMock('nodemailer');
 
     expect(result.success).toBe(true);
 
@@ -96,8 +94,8 @@ describe('Denteq Courier Booking Logic (submitBooking)', () => {
   });
 
   it('2. Bot honeypot: ignores submission and returns success', async () => {
-    const { _insertMock } = require('@supabase/supabase-js');
-    const { _sendMailMock } = require('nodemailer');
+    const { _insertMock } = jest.requireMock('@supabase/supabase-js');
+    const { _sendMailMock } = jest.requireMock('nodemailer');
 
     const result = await submitBooking({
       botField: 'I am a bot',
@@ -114,12 +112,12 @@ describe('Denteq Courier Booking Logic (submitBooking)', () => {
   });
 
   it('3. Supabase Failure: handles database errors properly', async () => {
-    const { _singleMock } = require('@supabase/supabase-js');
+    const { _singleMock } = jest.requireMock('@supabase/supabase-js');
     _singleMock.mockResolvedValueOnce({ data: null, error: { message: 'Database constraint error' } });
 
     const result = await submitBooking(validPayload);
 
-    const { _sendMailMock } = require('nodemailer');
+    const { _sendMailMock } = jest.requireMock('nodemailer');
 
     expect(result.success).toBe(false);
     // El usuario recibe un mensaje genérico, sin detalles técnicos de la BD
@@ -131,8 +129,8 @@ describe('Denteq Courier Booking Logic (submitBooking)', () => {
   });
 
   it('4. Server-side validation: rejects invalid payloads without touching DB or email', async () => {
-    const { _insertMock } = require('@supabase/supabase-js');
-    const { _sendMailMock } = require('nodemailer');
+    const { _insertMock } = jest.requireMock('@supabase/supabase-js');
+    const { _sendMailMock } = jest.requireMock('nodemailer');
 
     const result = await submitBooking({
       firstName: 'Spam',
@@ -146,7 +144,7 @@ describe('Denteq Courier Booking Logic (submitBooking)', () => {
   });
 
   it('5. Rejects images that are not JPEG data URLs', async () => {
-    const { _insertMock } = require('@supabase/supabase-js');
+    const { _insertMock } = jest.requireMock('@supabase/supabase-js');
 
     const result = await submitBooking({
       ...validPayload,
@@ -158,7 +156,7 @@ describe('Denteq Courier Booking Logic (submitBooking)', () => {
   });
 
   it('6. Escapes user-provided HTML in the owner email', async () => {
-    const { _sendMailMock } = require('nodemailer');
+    const { _sendMailMock } = jest.requireMock('nodemailer');
 
     await submitBooking({
       ...validPayload,

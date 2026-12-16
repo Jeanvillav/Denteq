@@ -12,6 +12,9 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Archivos de configuración CommonJS
+    "jest.config.js",
+    "jest.setup.js",
   ]),
 ]);
 

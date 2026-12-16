@@ -46,9 +46,17 @@ export default function AdminDashboard() {
   }, []);
 
   useEffect(() => {
-    // La carga es asíncrona; el estado se actualiza al resolver la promesa.
-    void loadBookings();
-  }, [loadBookings]);
+    let active = true;
+    getAllBookings().then((res) => {
+      if (!active) return;
+      if (res.success) setBookings(res.bookings);
+      else setError(res.error);
+      setLoading(false);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   async function handleStatusChange(id: string, newStatus: BookingStatus) {
     setUpdatingId(id);
