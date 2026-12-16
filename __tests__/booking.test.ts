@@ -41,8 +41,25 @@ describe('Denteq Courier Booking Logic (submitBooking)', () => {
     GMAIL_APP_PASSWORD: 'app-password',
   };
 
+  const validPayload = {
+    firstName: 'Kevin',
+    lastName: 'Easter',
+    email: 'doctor@example.com',
+    phone: '0999999999',
+    city: 'Quito',
+    mainStreet: 'Av Patria',
+    crossStreet: 'Av Amazonas',
+    reference: 'Frente al parque',
+    houseNumber: 'N10-20',
+    businessHours: '09:00 a 18:00',
+    pickupDate: 'En 2 días laborables',
+    question: 'Reparación de turbina',
+    termsAccepted: true as const,
+    language: 'es' as const,
+  };
+
   beforeEach(() => {
-    process.env = { ...mockEnv };
+    process.env = { ...mockEnv } as unknown as NodeJS.ProcessEnv;
     jest.clearAllMocks();
 
     const { _singleMock } = require('@supabase/supabase-js');
@@ -50,20 +67,7 @@ describe('Denteq Courier Booking Logic (submitBooking)', () => {
   });
 
   it('1. Successful Booking: inserts into DB and sends emails', async () => {
-    const result = await submitBooking({
-      firstName: 'Dr. Kevin',
-      lastName: 'Easter',
-      email: 'doctor@example.com',
-      phone: '0999999999',
-      city: 'Quito',
-      mainStreet: 'Av Patria',
-      crossStreet: 'Av Amazonas',
-      houseNumber: 'N10-20',
-      businessHours: '09:00 - 18:00',
-      pickupDate: 'Lunes',
-      question: 'Reparación de turbina',
-      language: 'es'
-    });
+    const result = await submitBooking(validPayload);
 
     const { _insertMock } = require('@supabase/supabase-js');
     const { _sendMailMock } = require('nodemailer');
@@ -113,18 +117,59 @@ describe('Denteq Courier Booking Logic (submitBooking)', () => {
     const { _singleMock } = require('@supabase/supabase-js');
     _singleMock.mockResolvedValueOnce({ data: null, error: { message: 'Database constraint error' } });
 
-    const result = await submitBooking({
-      firstName: 'Error',
-      lastName: 'Doctor',
-      email: 'error@example.com',
-    });
+    const result = await submitBooking(validPayload);
 
     const { _sendMailMock } = require('nodemailer');
 
     expect(result.success).toBe(false);
-    expect(result.error).toContain('Database constraint error');
+    // El usuario recibe un mensaje genérico, sin detalles técnicos de la BD
+    expect(result.error).toBeDefined();
+    expect(result.error).not.toContain('Database constraint error');
     
     // Emails should NOT be sent if DB insert fails
     expect(_sendMailMock).not.toHaveBeenCalled();
+  });
+
+  it('4. Server-side validation: rejects invalid payloads without touching DB or email', async () => {
+    const { _insertMock } = require('@supabase/supabase-js');
+    const { _sendMailMock } = require('nodemailer');
+
+    const result = await submitBooking({
+      firstName: 'Spam',
+      lastName: 'Er',
+      email: 'victim@example.com',
+    });
+
+    expect(result.success).toBe(false);
+    expect(_insertMock).not.toHaveBeenCalled();
+    expect(_sendMailMock).not.toHaveBeenCalled();
+  });
+
+  it('5. Rejects images that are not JPEG data URLs', async () => {
+    const { _insertMock } = require('@supabase/supabase-js');
+
+    const result = await submitBooking({
+      ...validPayload,
+      image: 'data:text/html;base64,PHNjcmlwdD4=',
+    });
+
+    expect(result.success).toBe(false);
+    expect(_insertMock).not.toHaveBeenCalled();
+  });
+
+  it('6. Escapes user-provided HTML in the owner email', async () => {
+    const { _sendMailMock } = require('nodemailer');
+
+    await submitBooking({
+      ...validPayload,
+      question: '<a href="https://evil.example">Haz clic</a>',
+    });
+
+    const ownerMail = _sendMailMock.mock.calls
+      .map((c: unknown[]) => c[0] as { to: string; html: string })
+      .find((m: { to: string }) => m.to === 'denteq.ec@gmail.com');
+
+    expect(ownerMail.html).not.toContain('<a href="https://evil.example">');
+    expect(ownerMail.html).toContain('&lt;a href=&quot;https://evil.example&quot;&gt;');
   });
 });
