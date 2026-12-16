@@ -56,12 +56,11 @@ export async function logoutAdmin() {
 }
 
 export async function checkAuth(): Promise<boolean> {
-  const secret = getSessionSecret();
-  if (!secret) return false;
-
+  // Leer cookies primero: así /admin siempre se renderiza por petición.
   const cookieStore = await cookies();
   const token = cookieStore.get(COOKIE_NAME)?.value;
-  if (!token) return false;
+  const secret = getSessionSecret();
+  if (!token || !secret) return false;
 
   try {
     const payload = jwt.verify(token, secret, { algorithms: ["HS256"] });
