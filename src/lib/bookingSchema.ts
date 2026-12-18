@@ -5,7 +5,7 @@ const baseFields = {
   firstName: z.string().trim().min(2, "El nombre es requerido").max(80),
   lastName: z.string().trim().min(2, "El apellido es requerido").max(80),
   email: z.string().trim().email("Por favor ingresa un correo válido").max(254),
-  phone: z.string().trim().min(10, "Por favor ingresa un teléfono válido").max(20),
+  phone: z.string({ error: "Por favor ingresa un teléfono válido" }).trim().min(10, "Por favor ingresa un teléfono válido").max(20),
   city: z.string().trim().min(2, "La ciudad es requerida").max(80),
   mainStreet: z.string().trim().min(2, "La calle principal es requerida").max(150),
   crossStreet: z.string().trim().min(2, "La calle transversal es requerida").max(150),
