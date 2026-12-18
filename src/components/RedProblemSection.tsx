@@ -176,7 +176,7 @@ export default function RedProblemSection() {
               className="max-w-xs md:max-w-sm mx-auto rounded-2xl overflow-hidden shadow-[0_10px_30px_rgba(0,0,0,0.15)] border border-[var(--color-accent-cyan)]/20 relative group"
             >
               <div className="absolute inset-0 bg-gradient-to-tr from-black/10 to-transparent z-10 pointer-events-none" aria-hidden="true" />
-              <img src="/ExpressDelivery.jpeg" alt="Entrega express Denteq" className="w-full h-auto object-cover transform group-hover:scale-105 transition-transform duration-700 ease-in-out" loading="lazy" />
+              <img src="/ExpressDelivery.jpeg" alt="Entrega express Denteq" width={800} height={830} className="w-full h-auto object-cover transform group-hover:scale-105 transition-transform duration-700 ease-in-out" loading="lazy" />
             </motion.div>
 
             <motion.div 

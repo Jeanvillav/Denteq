@@ -26,7 +26,7 @@ export default function HeroSection() {
             hidden: { opacity: 0, y: 30 },
             visible: { opacity: 1, y: 0, transition: { duration: 0.6, ease: "easeOut" } }
           }}
-          className="text-5xl md:text-6xl font-serif font-extrabold leading-[1.12] tracking-tight text-white uppercase mb-5"
+          className="text-4xl sm:text-5xl md:text-6xl font-serif font-extrabold leading-[1.12] tracking-tight text-white uppercase mb-5 break-words"
         >
           SOLUCIONAMOS PROBLEMAS DE TUS{' '}
           <span className="text-highlight">PIEZAS DE MANO Y MICROMOTORES DENTALES</span>{' '}
